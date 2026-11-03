@@ -3,45 +3,117 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema de Seguranca</title>
+  <title>Central de Segurança</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>Sistema de Seguranca</h1>
-    <p class="subtitulo">Monitor de Movimento</p>
+  <div class="fundo-grade"></div>
 
-    <section>
-      <h2>Alarme</h2>
-      <p>Status: <strong id="status-alarme">Carregando...</strong></p>
-      <button id="botao-alarme" disabled>...</button>
-      <p class="dica">Quando armado, cada movimento envia um e-mail (no maximo 1 por minuto).</p>
+  <header class="topo">
+    <div class="marca">
+      <svg class="marca-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <div>
+        <h1>Central de Segurança</h1>
+        <p>Monitor de movimento &middot; ESP32 + PIR</p>
+      </div>
+    </div>
+    <div class="topo-direita">
+      <div id="conexao" class="conexao">
+        <span class="conexao-ponto"></span>
+        <span id="conexao-texto">Conectando...</span>
+      </div>
+      <div id="relogio" class="relogio">--:--:--</div>
+    </div>
+  </header>
+
+  <main class="painel">
+    <!-- Alarme -->
+    <section id="cartao-alarme" class="cartao alarme carregando">
+      <div class="escudo">
+        <div class="escudo-anel"></div>
+        <div class="escudo-anel atraso"></div>
+        <svg class="escudo-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path id="escudo-simbolo" d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div class="alarme-info">
+        <span class="rotulo">Estado do sistema</span>
+        <h2 id="status-alarme">Carregando...</h2>
+        <p id="descricao-alarme">Buscando o estado do alarme.</p>
+      </div>
+      <button id="botao-alarme" class="botao-alarme" disabled>...</button>
     </section>
 
-    <section>
-      <h2>Sensores</h2>
-      <ul id="lista-sensores">
-        <li>Carregando...</li>
-      </ul>
+    <!-- Indicadores -->
+    <section class="indicadores">
+      <div class="cartao indicador">
+        <span class="rotulo">Eventos nas últimas 24 h</span>
+        <strong id="ind-eventos">--</strong>
+      </div>
+      <div class="cartao indicador">
+        <span class="rotulo">Último movimento</span>
+        <strong id="ind-ultimo">--</strong>
+        <small id="ind-ultimo-local"></small>
+      </div>
+      <div class="cartao indicador">
+        <span class="rotulo">Sensores ativos</span>
+        <strong id="ind-sensores">--</strong>
+      </div>
     </section>
 
-    <section>
-      <h2>Ultimos eventos</h2>
-      <p id="status" class="status"></p>
-      <table>
-        <thead>
-          <tr>
-            <th>Horario</th>
-            <th>Local</th>
-            <th>Evento</th>
-          </tr>
-        </thead>
-        <tbody id="tabela-eventos">
-          <tr><td colspan="3">Carregando...</td></tr>
-        </tbody>
-      </table>
+    <!-- Sensores -->
+    <section class="secao">
+      <h3 class="secao-titulo">Sensores</h3>
+      <div id="lista-sensores" class="sensores">
+        <div class="cartao sensor esqueleto"></div>
+        <div class="cartao sensor esqueleto"></div>
+      </div>
+    </section>
+
+    <!-- Grafico 24 h -->
+    <section class="cartao secao grafico-cartao">
+      <div class="secao-cabecalho">
+        <h3 class="secao-titulo">Atividade nas últimas 24 h</h3>
+        <span class="legenda-simples">eventos por hora</span>
+      </div>
+      <div class="grafico">
+        <div id="grafico-barras" class="grafico-barras"></div>
+        <div id="grafico-eixo" class="grafico-eixo"></div>
+        <div id="grafico-dica" class="grafico-dica" hidden></div>
+      </div>
+    </section>
+
+    <!-- Eventos -->
+    <section class="cartao secao">
+      <div class="secao-cabecalho">
+        <h3 class="secao-titulo">Últimos eventos</h3>
+        <span class="legenda-simples">atualiza a cada 3 s</span>
+      </div>
+      <ol id="lista-eventos" class="eventos">
+        <li class="eventos-vazio">Carregando...</li>
+      </ol>
     </section>
   </main>
+
+  <!-- Janela de senha -->
+  <div id="modal" class="modal" hidden>
+    <form id="modal-form" class="modal-caixa">
+      <h3 id="modal-titulo">Armar sistema</h3>
+      <p>Digite a senha do alarme para continuar.</p>
+      <input id="modal-senha" type="password" placeholder="Senha" autocomplete="current-password" required>
+      <p id="modal-erro" class="modal-erro"></p>
+      <div class="modal-botoes">
+        <button type="button" id="modal-cancelar" class="botao-secundario">Cancelar</button>
+        <button type="submit" id="modal-confirmar" class="botao-primario">Confirmar</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="avisos" class="avisos"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
