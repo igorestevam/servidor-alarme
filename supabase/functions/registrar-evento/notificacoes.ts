@@ -1,12 +1,15 @@
 // Envia e-mail quando o alarme esta armado (no maximo 1 por minuto)
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { montarEmail } from "./template-email.ts";
 
 const INTERVALO_MINIMO_SEGUNDOS = 60;
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 // Sem dominio proprio, o Resend exige este remetente
-const EMAIL_REMETENTE = Deno.env.get("EMAIL_REMETENTE") ?? "Alarme <onboarding@resend.dev>";
+const EMAIL_REMETENTE = Deno.env.get("EMAIL_REMETENTE") ?? "Olho de Sauron <onboarding@resend.dev>";
+// Link do site (opcional); se definido, o e-mail mostra o botao "Abrir painel"
+const URL_PAINEL = Deno.env.get("URL_PAINEL");
 
 export type Evento = {
   id: number;
@@ -49,9 +52,7 @@ async function enviarEmail(destino: string, evento: Evento, sensor: Sensor) {
     throw new Error("RESEND_API_KEY nao configurada");
   }
 
-  const horario = new Date(evento.created_at).toLocaleString("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-  });
+  const email = montarEmail(evento, sensor, INTERVALO_MINIMO_SEGUNDOS, URL_PAINEL);
 
   const resposta = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -62,13 +63,9 @@ async function enviarEmail(destino: string, evento: Evento, sensor: Sensor) {
     body: JSON.stringify({
       from: EMAIL_REMETENTE,
       to: [destino],
-      subject: `ALARME: ${evento.tipo} detectado em ${sensor.local}`,
-      text:
-        `O alarme detectou ${evento.tipo}.\n\n` +
-        `Local: ${sensor.local}\n` +
-        `Sensor: ${sensor.nome}\n` +
-        `Horario: ${horario}\n\n` +
-        `Novos avisos so serao enviados apos ${INTERVALO_MINIMO_SEGUNDOS} segundos.`,
+      subject: email.assunto,
+      html: email.html,
+      text: email.texto,
     }),
   });
 
