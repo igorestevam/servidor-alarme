@@ -56,7 +56,7 @@ export function montarEmail(
 <body style="margin:0;padding:0;background:#0a0705;font-family:Segoe UI,Helvetica,Arial,sans-serif;">
   <!-- Texto de previa mostrado na caixa de entrada -->
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
-    ${tipo} em ${local} às ${hora}. O Olho tudo vê.
+    ${tipo} em ${local} às ${hora}. O Olho que tudo vê.
   </div>
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0705;">
@@ -73,7 +73,7 @@ export function montarEmail(
                 </tr>
               </table>
               <p style="margin:18px 0 0;color:#ff8a2a;font-size:22px;font-weight:800;letter-spacing:6px;">OLHO DE SAURON</p>
-              <p style="margin:6px 0 0;color:#a08a7a;font-size:13px;font-style:italic;">O Olho tudo vê</p>
+              <p style="margin:6px 0 0;color:#a08a7a;font-size:13px;font-style:italic;">O Olho que tudo vê</p>
             </td>
           </tr>
 

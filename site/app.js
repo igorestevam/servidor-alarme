@@ -158,8 +158,8 @@ function mostrarAlarme(armado) {
   $("cartao-alarme").classList.remove("carregando");
   $("status-alarme").textContent = armado ? "ARMADO" : "DESARMADO";
   $("descricao-alarme").textContent = armado
-    ? "Qualquer movimento gera um e-mail de aviso (no máximo 1 por minuto)."
-    : "Os movimentos são registrados no log, sem enviar e-mail.";
+    ? "O Olho está vigiando: qualquer movimento gera um e-mail de aviso (no máximo 1 por minuto)."
+    : "O Olho está descansando: os movimentos são registrados no log, sem enviar e-mail.";
   // Simbolo dentro do escudo: exclamacao quando armado, check quando desarmado
   $("escudo-simbolo").setAttribute("d", armado ? "M12 8v4M12 16h.01" : "M9 12l2 2 4-4");
   const botao = $("botao-alarme");

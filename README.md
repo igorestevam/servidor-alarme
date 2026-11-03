@@ -1,6 +1,8 @@
-# Servidor do Alarme (ESP32 + PIR)
+# Olho de Sauron
 
-Banco + API + site do sistema de monitoramento de movimento.
+> O Olho que tudo vê.
+
+Sistema de alarme com ESP32 + sensor PIR: banco, API e site de monitoramento de movimento, com aviso por e-mail quando armado.
 
 ```
 PIR -> ESP32 -> Wi-Fi -> API (Edge Function) -> Banco (Supabase) -> Site
