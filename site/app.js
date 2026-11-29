@@ -6,6 +6,7 @@ const JANELA_DETECCAO_MS = 30000;
 const LIMITE_OFFLINE_MS = 20000;
 const INICIO = Date.now();
 const URL_ALTERNAR = CONFIG.SUPABASE_URL + "/functions/v1/alternar-alarme";
+const URL_ADMIN = CONFIG.SUPABASE_URL + "/functions/v1/administrar";
 const FUSO = "America/Sao_Paulo";
 
 const cliente = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
@@ -101,8 +102,9 @@ async function atualizar() {
   if (atualizando) return; // evita requisicoes sobrepostas se a rede estiver lenta
   atualizando = true;
   try {
-    if (estado.sensores.length === 0) await carregarSensores();
-    const [eventos, eventos24h, armado] = await Promise.all([
+    // Sensores recarregados sempre: um sensor novo aparece em todas as telas abertas
+    const [, eventos, eventos24h, armado] = await Promise.all([
+      carregarSensores(),
       carregarEventos(),
       carregarEventos24h(),
       carregarAlarme(),
@@ -180,7 +182,21 @@ const ICONE_SENSOR =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
   '<path d="M5 12.5a7 7 0 0 1 14 0"/><path d="M8.5 12.5a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="13" r="1"/><path d="M12 17v4"/></svg>';
 
+const ICONE_EDITAR =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
+// So redesenha quando algo muda; redesenhar a cada segundo perderia cliques no botao Editar
+let chaveSensores = "";
+
 function mostrarSensores() {
+  const chave = JSON.stringify(estado.sensores.map((s) => {
+    const ev = ultimoEventoDoSensor(s.codigo);
+    return [s.codigo, s.local, s.ativo, ev && ev.id, s.ativo && sensorDetectando(s.codigo)];
+  }));
+  if (chave === chaveSensores) return; // os textos "ha X s" sao atualizados pelo tique()
+  chaveSensores = chave;
+
   const html = estado.sensores.map((s) => {
     const ev = ultimoEventoDoSensor(s.codigo);
     const detectando = s.ativo && sensorDetectando(s.codigo);
@@ -202,6 +218,10 @@ function mostrarSensores() {
             ${selo}
           </div>
           <p class="sensor-detalhe">${detalhe}</p>
+          <div class="sensor-rodape">
+            <span class="sensor-codigo">${esc(s.codigo)}</span>
+            <button class="botao-editar" data-editar="${esc(s.codigo)}">${ICONE_EDITAR} Editar</button>
+          </div>
         </div>
       </div>`;
   }).join("");
@@ -322,60 +342,184 @@ function avisarMovimento(e) {
   aviso(`Movimento detectado em ${local}`, estado.armado ? "perigo" : "movimento");
 }
 
-// ---------- Armar / desarmar ----------
+// ---------- Janelas (modais) ----------
 
-function abrirModal() {
-  $("modal-titulo").textContent = estado.armado ? "Desarmar sistema" : "Armar sistema";
-  $("modal-erro").textContent = "";
-  $("modal-senha").value = "";
-  $("modal").hidden = false;
-  $("modal-senha").focus();
+function abrirJanela(id, focar) {
+  $(id).hidden = false;
+  if (focar) $(focar).focus();
 }
 
-function fecharModal() {
-  $("modal").hidden = true;
+function fecharJanelas() {
+  document.querySelectorAll(".modal").forEach((m) => { m.hidden = true; });
 }
 
-async function confirmarModal(ev) {
-  ev.preventDefault();
-  const senha = $("modal-senha").value;
-  const confirmar = $("modal-confirmar");
-  confirmar.disabled = true;
-  confirmar.textContent = "Enviando...";
+function mostrarErro(idErro, idCaixa, mensagem) {
+  $(idErro).textContent = mensagem;
+  const caixa = $(idCaixa);
+  caixa.classList.remove("tremer");
+  void caixa.offsetWidth; // reinicia a animacao
+  caixa.classList.add("tremer");
+}
 
+// Envia uma requisicao autenticada pela senha; lanca Error com a mensagem do servidor
+async function chamarApi(url, senha, corpo) {
+  let resposta;
   try {
-    const resposta = await fetch(URL_ALTERNAR, {
+    resposta = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Admin-Key": senha },
-      body: JSON.stringify({ armado: !estado.armado }),
+      body: JSON.stringify(corpo),
     });
-    const json = await resposta.json();
-    if (!resposta.ok) {
-      $("modal-erro").textContent = json.mensagem || "Erro ao alterar o alarme";
-      const caixa = $("modal-form");
-      caixa.classList.remove("tremer");
-      void caixa.offsetWidth; // reinicia a animacao
-      caixa.classList.add("tremer");
-      $("modal-senha").select();
-      return;
-    }
-    fecharModal();
-    aviso(json.mensagem, json.armado ? "perigo" : "sucesso");
-    mostrarAlarme(json.armado);
-  } catch (erro) {
-    console.error(erro);
-    $("modal-erro").textContent = "Não foi possível falar com o servidor";
+  } catch {
+    throw new Error("Não foi possível falar com o servidor");
+  }
+  const json = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(json.mensagem || "Erro no servidor");
+  return json;
+}
+
+// Executa uma acao em um botao, mostrando "Enviando..." enquanto espera
+async function comBotaoOcupado(botao, acao) {
+  const texto = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = "Enviando...";
+  try {
+    await acao();
   } finally {
-    confirmar.disabled = false;
-    confirmar.textContent = "Confirmar";
+    botao.disabled = false;
+    botao.textContent = texto;
   }
 }
 
-$("botao-alarme").addEventListener("click", abrirModal);
-$("modal-cancelar").addEventListener("click", fecharModal);
-$("modal-form").addEventListener("submit", confirmarModal);
-$("modal").addEventListener("click", (ev) => { if (ev.target.id === "modal") fecharModal(); });
-document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") fecharModal(); });
+// Janela de senha generica: "executar" recebe a senha e lanca Error se falhar
+let acaoSenha = null;
+
+function pedirSenha({ titulo, texto, executar }) {
+  acaoSenha = executar;
+  $("modal-titulo").textContent = titulo;
+  $("modal-texto").textContent = texto;
+  $("modal-erro").textContent = "";
+  $("modal-senha").value = "";
+  abrirJanela("modal", "modal-senha");
+}
+
+$("modal-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  comBotaoOcupado($("modal-confirmar"), async () => {
+    try {
+      await acaoSenha($("modal-senha").value);
+    } catch (erro) {
+      mostrarErro("modal-erro", "modal-form", erro.message);
+      $("modal-senha").select();
+    }
+  });
+});
+
+document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", fecharJanelas));
+document.querySelectorAll(".modal").forEach((m) =>
+  m.addEventListener("click", (ev) => { if (ev.target === m) fecharJanelas(); }));
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") fecharJanelas(); });
+
+// ---------- Armar / desarmar ----------
+
+$("botao-alarme").addEventListener("click", () => pedirSenha({
+  titulo: estado.armado ? "Desarmar sistema" : "Armar sistema",
+  texto: "Digite a senha do alarme para continuar.",
+  executar: async (senha) => {
+    const json = await chamarApi(URL_ALTERNAR, senha, { armado: !estado.armado });
+    fecharJanelas();
+    aviso(json.mensagem, json.armado ? "perigo" : "sucesso");
+    mostrarAlarme(json.armado);
+  },
+}));
+
+// ---------- Novo sensor ----------
+
+// "Sala de Estar" -> "sala-de-estar" (o servidor faz a mesma conversao)
+function gerarCodigo(texto) {
+  return texto
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+let codigoEditado = false;
+
+$("botao-novo-sensor").addEventListener("click", () => {
+  $("form-sensor").reset();
+  codigoEditado = false;
+  $("sensor-erro").textContent = "";
+  $("sensor-etapa-form").hidden = false;
+  $("sensor-etapa-pronto").hidden = true;
+  abrirJanela("modal-sensor", "campo-local");
+});
+
+// O codigo acompanha o local enquanto a pessoa nao edita o codigo a mao
+$("campo-local").addEventListener("input", () => {
+  if (!codigoEditado) $("campo-codigo").value = gerarCodigo($("campo-local").value);
+});
+$("campo-codigo").addEventListener("input", () => { codigoEditado = true; });
+
+$("form-sensor").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  comBotaoOcupado($("sensor-salvar"), async () => {
+    try {
+      const json = await chamarApi(URL_ADMIN, $("campo-senha-sensor").value, {
+        acao: "adicionar-sensor",
+        local: $("campo-local").value,
+        codigo: $("campo-codigo").value,
+      });
+      $("campo-senha-sensor").value = "";
+      $("sensor-json").textContent =
+        JSON.stringify({ sensor: json.sensor.codigo, evento: "movimento" }, null, 2);
+      $("sensor-etapa-form").hidden = true;
+      $("sensor-etapa-pronto").hidden = false;
+      aviso(json.mensagem, "sucesso");
+      atualizar();
+    } catch (erro) {
+      mostrarErro("sensor-erro", "form-sensor", erro.message);
+    }
+  });
+});
+
+// ---------- Editar sensor ----------
+
+// Os cartoes sao recriados, entao o clique e tratado na lista (delegacao)
+$("lista-sensores").addEventListener("click", (ev) => {
+  const botao = ev.target.closest("[data-editar]");
+  if (!botao) return;
+  const sensor = estado.sensores.find((s) => s.codigo === botao.dataset.editar);
+  if (!sensor) return;
+  $("editar-codigo").value = sensor.codigo;
+  $("editar-local").value = sensor.local;
+  $("editar-nome").value = sensor.nome;
+  $("editar-ativo").checked = sensor.ativo;
+  $("editar-senha").value = "";
+  $("editar-erro").textContent = "";
+  abrirJanela("modal-editar", "editar-local");
+});
+
+$("form-editar").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  comBotaoOcupado($("editar-salvar"), async () => {
+    try {
+      const json = await chamarApi(URL_ADMIN, $("editar-senha").value, {
+        acao: "editar-sensor",
+        codigo: $("editar-codigo").value,
+        local: $("editar-local").value,
+        nome: $("editar-nome").value,
+        ativo: $("editar-ativo").checked,
+      });
+      fecharJanelas();
+      $("editar-senha").value = "";
+      aviso(json.mensagem, "sucesso");
+      atualizar();
+    } catch (erro) {
+      mostrarErro("editar-erro", "form-editar", erro.message);
+    }
+  });
+});
 
 // ---------- Inicio ----------
 

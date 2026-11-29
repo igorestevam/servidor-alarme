@@ -121,10 +121,18 @@ npx supabase secrets set RESEND_API_KEY=re_xxxxxxxx
 npx supabase secrets set ADMIN_KEY=senha-para-armar-o-alarme
 npx supabase functions deploy registrar-evento --no-verify-jwt
 npx supabase functions deploy alternar-alarme --no-verify-jwt
+npx supabase functions deploy administrar --no-verify-jwt
 ```
 
-Para trocar o e-mail de destino depois:
+## Administracao pelo site
 
-```sql
-UPDATE configuracao SET email_destino = 'novo@email.com' WHERE id = 1;
-```
+Tudo protegido pela mesma senha de armar/desarmar (`ADMIN_KEY`), pela funcao
+`supabase/functions/administrar/index.ts`:
+
+- **Adicionar sensor:** em "+ Adicionar sensor", informe o local (ex.: Sala)
+  e a senha. O codigo do sensor e gerado a partir do local (`sala`) e o site
+  mostra o JSON que a ESP32 do novo comodo deve enviar.
+- **Editar sensor:** em "Editar", no cartao de cada sensor, altere o local, o
+  nome (usado no e-mail) e se o sensor esta ativo. Desativado, os eventos dele
+  sao recusados pela API. O codigo nao muda: ele esta gravado na ESP32 e
+  ligado aos eventos ja registrados.

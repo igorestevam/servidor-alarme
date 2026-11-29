@@ -7,3 +7,7 @@ verify_jwt = false
 # Autenticacao feita pela propria funcao (ADMIN_KEY)
 [functions.alternar-alarme]
 verify_jwt = false
+
+# Autenticacao feita pela propria funcao (ADMIN_KEY)
+[functions.administrar]
+verify_jwt = false

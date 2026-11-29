@@ -67,7 +67,10 @@
 
     <!-- Sensores -->
     <section class="secao">
-      <h3 class="secao-titulo">Sensores</h3>
+      <div class="secao-cabecalho">
+        <h3 class="secao-titulo">Sensores</h3>
+        <button id="botao-novo-sensor" class="botao-secundario botao-pequeno">+ Adicionar sensor</button>
+      </div>
       <div id="lista-sensores" class="sensores">
         <div class="cartao sensor esqueleto"></div>
         <div class="cartao sensor esqueleto"></div>
@@ -99,16 +102,88 @@
     </section>
   </main>
 
-  <!-- Janela de senha -->
+  <!-- Janela de senha (usada por armar/desarmar) -->
   <div id="modal" class="modal" hidden>
     <form id="modal-form" class="modal-caixa">
       <h3 id="modal-titulo">Armar sistema</h3>
-      <p>Digite a senha do alarme para continuar.</p>
+      <p id="modal-texto">Digite a senha do alarme para continuar.</p>
       <input id="modal-senha" type="password" placeholder="Senha" autocomplete="current-password" required>
       <p id="modal-erro" class="modal-erro"></p>
       <div class="modal-botoes">
-        <button type="button" id="modal-cancelar" class="botao-secundario">Cancelar</button>
+        <button type="button" class="botao-secundario" data-fechar>Cancelar</button>
         <button type="submit" id="modal-confirmar" class="botao-primario">Confirmar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Janela de novo sensor -->
+  <div id="modal-sensor" class="modal" hidden>
+    <form id="form-sensor" class="modal-caixa">
+      <div id="sensor-etapa-form">
+        <h3>Adicionar sensor</h3>
+        <p>Cadastre um novo cômodo. Depois, grave na ESP32 dele o código gerado.</p>
+        <label class="campo">
+          <span>Local</span>
+          <input id="campo-local" type="text" maxlength="60" placeholder="Ex.: Sala" required>
+        </label>
+        <label class="campo">
+          <span>Código do sensor <small>(usado pela ESP32)</small></span>
+          <input id="campo-codigo" type="text" maxlength="40" placeholder="sala" pattern="[a-z0-9]+(-[a-z0-9]+)*" class="mono">
+        </label>
+        <label class="campo">
+          <span>Senha do alarme</span>
+          <input id="campo-senha-sensor" type="password" autocomplete="current-password" required>
+        </label>
+        <p id="sensor-erro" class="modal-erro"></p>
+        <div class="modal-botoes">
+          <button type="button" class="botao-secundario" data-fechar>Cancelar</button>
+          <button type="submit" id="sensor-salvar" class="botao-primario">Adicionar</button>
+        </div>
+      </div>
+      <div id="sensor-etapa-pronto" hidden>
+        <h3>Sensor adicionado</h3>
+        <p>Configure a ESP32 do novo cômodo para enviar exatamente este JSON:</p>
+        <pre id="sensor-json" class="bloco-codigo"></pre>
+        <div class="modal-botoes">
+          <button type="button" class="botao-primario" data-fechar>Concluir</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Janela de edicao de sensor -->
+  <div id="modal-editar" class="modal" hidden>
+    <form id="form-editar" class="modal-caixa">
+      <h3>Editar sensor</h3>
+      <p>O código não pode ser alterado: ele está gravado na ESP32 e ligado aos eventos já registrados.</p>
+      <label class="campo">
+        <span>Código do sensor</span>
+        <input id="editar-codigo" type="text" class="mono" readonly>
+      </label>
+      <label class="campo">
+        <span>Local</span>
+        <input id="editar-local" type="text" maxlength="60" required>
+      </label>
+      <label class="campo">
+        <span>Nome <small>(aparece no e-mail de alerta)</small></span>
+        <input id="editar-nome" type="text" maxlength="80">
+      </label>
+      <label class="interruptor">
+        <input id="editar-ativo" type="checkbox">
+        <span class="interruptor-trilho"></span>
+        <span class="interruptor-texto">
+          Sensor ativo
+          <small>Desativado, os movimentos dele são ignorados</small>
+        </span>
+      </label>
+      <label class="campo">
+        <span>Senha do alarme</span>
+        <input id="editar-senha" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="editar-erro" class="modal-erro"></p>
+      <div class="modal-botoes">
+        <button type="button" class="botao-secundario" data-fechar>Cancelar</button>
+        <button type="submit" id="editar-salvar" class="botao-primario">Salvar</button>
       </div>
     </form>
   </div>
