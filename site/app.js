@@ -153,8 +153,20 @@ function mostrarConexao() {
   $("conexao-texto").textContent = offline ? "Sem conexão" : conectando ? "Conectando..." : "Online";
 }
 
+// Icone da aba do navegador na cor do estado (verde desarmado, vermelho armado)
+function atualizarFavicon(cor) {
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+    '<rect width="32" height="32" rx="8" fill="#0f1522"/>' +
+    `<g transform="translate(4 4)" fill="none" stroke="${cor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">` +
+    '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>' +
+    `<path d="M12 8.2 Q14.2 12 12 15.8 Q9.8 12 12 8.2 Z" fill="${cor}" stroke-width="1.2"/></g></svg>`;
+  $("favicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
 function mostrarAlarme(armado) {
   if (armado === null) return;
+  if (armado !== estado.armado) atualizarFavicon(armado ? "#ef4444" : "#22c55e");
   estado.armado = armado;
   document.body.classList.toggle("armado", armado);
   $("cartao-alarme").classList.remove("carregando");

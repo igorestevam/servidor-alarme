@@ -10,6 +10,8 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const EMAIL_REMETENTE = Deno.env.get("EMAIL_REMETENTE") ?? "Olho de Sauron <onboarding@resend.dev>";
 // Link do site (opcional); se definido, o e-mail mostra o botao "Abrir painel"
 const URL_PAINEL = Deno.env.get("URL_PAINEL");
+// Logo do e-mail: PNG publicado junto com o site na Vercel
+const URL_LOGO = Deno.env.get("URL_LOGO") ?? "https://servidor-alarme.vercel.app/logo-email.png";
 
 export type Evento = {
   id: number;
@@ -52,7 +54,7 @@ async function enviarEmail(destino: string, evento: Evento, sensor: Sensor) {
     throw new Error("RESEND_API_KEY nao configurada");
   }
 
-  const email = montarEmail(evento, sensor, INTERVALO_MINIMO_SEGUNDOS, URL_PAINEL);
+  const email = montarEmail(evento, sensor, INTERVALO_MINIMO_SEGUNDOS, URL_LOGO, URL_PAINEL);
 
   const resposta = await fetch("https://api.resend.com/emails", {
     method: "POST",

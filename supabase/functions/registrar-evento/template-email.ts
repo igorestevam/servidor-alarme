@@ -26,6 +26,7 @@ export function montarEmail(
   evento: Evento,
   sensor: Sensor,
   intervaloSegundos: number,
+  urlLogo: string,
   urlPainel?: string,
 ) {
   const momento = new Date(evento.created_at);
@@ -34,7 +35,7 @@ export function montarEmail(
   const tipo = capitalizar(evento.tipo);
   const local = esc(sensor.local);
 
-  const assunto = `👁 ${tipo} detectado em ${sensor.local} · ${hora}`;
+  const assunto = `${tipo} detectado em ${sensor.local} · ${hora}`;
 
   const botao = urlPainel
     ? `
@@ -67,11 +68,8 @@ export function montarEmail(
           <!-- Cabecalho -->
           <tr>
             <td align="center" style="padding:36px 32px 28px;background:#1c0f06;background-image:radial-gradient(circle at 50% 0%,#5a2300 0%,#1c0f06 70%);">
-              <table role="presentation" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td align="center" width="76" height="76" style="width:76px;height:76px;border-radius:50%;background:#2a1405;border:2px solid #ff6a00;font-size:38px;line-height:76px;">👁</td>
-                </tr>
-              </table>
+              <!-- PNG publicado com o site: Gmail e Outlook nao exibem SVG -->
+              <img src="${esc(urlLogo)}" width="76" height="76" alt="Olho de Sauron" style="display:block;width:76px;height:76px;border:0;outline:none;text-decoration:none;">
               <p style="margin:18px 0 0;color:#ff8a2a;font-size:22px;font-weight:800;letter-spacing:6px;">OLHO DE SAURON</p>
               <p style="margin:6px 0 0;color:#a08a7a;font-size:13px;font-style:italic;">O Olho que tudo vê</p>
             </td>
